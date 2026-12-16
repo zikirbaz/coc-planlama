@@ -273,18 +273,21 @@ label.f{display:grid;gap:4px;font-size:13px;font-weight:800;color:var(--mut)}
 </div></div>
 <div class="dlg" id="sdlg" role="dialog" aria-modal="true" aria-labelledby="sdlgt"><div>
 <h2 id="sdlgt">Ayarlar</h2>
-<div class="grid" style="margin-top:10px">
-<label class="f">Belediye Binası (KB)<select class="inp" id="th"></select></label>
+<p class="ex" id="fromvil" style="margin:6px 0 0"></p>
+<div class="grid" id="manual" style="margin-top:10px">
+<label class="f">Örnek köyün KB'si<select class="inp" id="th"></select></label>
 <label class="f">İnşaatçı sayısı<select class="inp" id="nb"></select></label>
-<label class="f">İnşaat süresi indirimi<select class="inp" id="db"><option value="0">Yok</option><option value="10">%10</option><option value="15">%15</option><option value="20">%20</option></select></label>
-<label class="f">Araştırma süresi indirimi<select class="inp" id="dl"><option value="0">Yok</option><option value="10">%10</option><option value="15">%15</option><option value="20">%20</option></select></label>
 <label class="f">İnşaatçı Çırağı<select class="inp" id="h0"></select></label>
 <label class="f">Lab. Asistanı<select class="inp" id="h1"></select></label>
+</div>
+<div class="grid" style="margin-top:10px">
+<label class="f">Gold Pass inşaat indirimi<select class="inp" id="db"><option value="0">Yok</option><option value="10">%10</option><option value="15">%15</option><option value="20">%20</option></select></label>
+<label class="f">Gold Pass araştırma indirimi<select class="inp" id="dl"><option value="0">Yok</option><option value="10">%10</option><option value="15">%15</option><option value="20">%20</option></select></label>
 </div>
 <label class="chk" style="margin-top:12px"><input type="checkbox" id="slon"> Uyku saatlerini hesaba kat (isteğe bağlı)</label><p class="ex" style="margin-top:0">Açarsan bu saatlerde yeni yükseltme başlatılmaz; gece biten inşaatçı sabahı bekler.</p>
 <div class="two" id="slt"><label class="f">Yatış<input class="inp" type="time" id="sla"></label><label class="f">Kalkış<input class="inp" type="time" id="slb"></label></div>
 <label class="chk" style="margin-top:6px"><input type="checkbox" id="appk"> Çırağı her gün en uzun zincire veriyorum</label>
-<p class="ex">İndirimler Gold Pass gibi süre kısaltmaları içindir. Ayarlar bu cihazda saklanır.</p>
+<p class="ex">Gold Pass bilgisi köy verisinde yok, o yüzden burada soruyoruz. Ayarlar bu cihazda saklanır.</p>
 <div class="act"><button class="sm" id="pPrev" style="margin:0 auto 0 0">Örnek köye dön</button><button class="ok" id="scl">Tamam</button></div>
 </div></div>
 
@@ -341,7 +344,7 @@ const jdate=j=>j.run?"sürüyor":date(j.start);
 const when=s=>s<60?"şimdi":s<86400?fmt(s)+" sonra":dfmt.format(new Date((NOW+s)*1000));
 const costTxt=j=>j.ghost?"veride yok":j.run?"ödendi":big(j.cost)+" "+RN[j.r];
 let P,P0,NOW,TIPS=[],NARR=[];
-function opts(){return{now:NOW,goal:O.goal,useRes:O.useRes,inc:O.inc,stock:O.stock,sleep:O.sleep,discB:O.discB,discL:O.discL,nb:O.nb||S.nb,fav:O.fav}}
+function opts(){return{now:NOW,goal:O.goal,useRes:O.useRes,inc:O.inc,stock:O.stock,sleep:O.sleep,discB:O.discB,discL:O.discL,nb:isSample?(O.nb||S.nb):S.nb,fav:O.fav}}
 function compute(){
  NOW=Date.now()/1000;if(E.settle(S,NOW))save();const o=opts();
  P=E.plan(S,o);
@@ -523,6 +526,9 @@ function renderEq(){
  $("eq").innerHTML=h;
 }
 function renderSettings(){
+ $("manual").hidden=!isSample;
+ const hl=id=>S.help[id]?S.help[id]+". seviye":"yok";
+ $("fromvil").textContent=isSample?"Örnek köy gösteriliyor; kendi köyünü yapıştırınca bu bilgiler oradan gelir.":`Köy verinden: KB${S.th} · ${S.nb} inşaatçı · Çırak ${hl(93000000)} · Lab. Asistanı ${hl(93000001)}`;
  $("th").innerHTML=Array.from({length:D.th-6},(_,i)=>i+7).map(i=>`<option value="${i}"${i===S.th?" selected":""}>${i}</option>`).join("");
  const nb=O.nb||S.nb;$("nb").innerHTML=[1,2,3,4,5,6,7].map(i=>`<option value="${i}"${i===nb?" selected":""}>${i}${i===S.nb?" (köyündeki)":""}</option>`).join("");
  $("db").value=String(O.discB);$("dl").value=String(O.discL);
