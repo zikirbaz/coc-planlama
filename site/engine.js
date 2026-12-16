@@ -224,6 +224,18 @@ function wallPlan(S){
  for(const l in S.wall){const c=S.wall[l];n+=c;if(+l>=m){maxed+=c;continue}let s=0;for(let L=+l;L<m;L++)s+=D.wall.cost[L];cost+=s*c}
  return{m,cost,n,maxed};
 }
-return{plan,preset,importExport,eqPlan,wallPlan,capR,allowed,missing,builders,gateLv,BLD,ITM,PET,EQ,MERGE};
+// Koy verisi alindiktan sonra suresi dolan yukseltmeleri tamamlanmis say (seviyeyi bir artir).
+function settle(S,now){
+ let n=0;
+ for(const k of Object.keys(S.run||{})){
+  if(S.run[k]>now)continue;
+  if(k[0]==="i"){const id=k.slice(1);S.lv[id]=(S.lv[id]||0)+1}
+  else if(k[0]==="p"){const id=k.slice(1);S.pets[id]=(S.pets[id]||0)+1}
+  else if(k[0]==="b"){const[id,i]=k.slice(1).split(":");const a=S.bl[id];if(a&&a[+i]!==undefined)a[+i]++}
+  delete S.run[k];n++;
+ }
+ return n;
+}
+return{plan,preset,importExport,settle,eqPlan,wallPlan,capR,allowed,missing,builders,gateLv,BLD,ITM,PET,EQ,MERGE};
 }
 if(typeof module!=="undefined")module.exports=makeEngine;

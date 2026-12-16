@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CoC yükseltme planlayıcı</title>
 <meta name="claude:search" content="Clash of Clans için Türkçe yükseltme planlayıcısı. Oyundaki köy verisini yapıştırırsın; şimdi hangi yükseltmeyi başlatacağını, inşaatçılar, laboratuvar ve hayvan barınağı için gün gün takvimi, gereken ganimeti ve kahraman ekipmanı için cevheri gösterir. Lacivert ve altın renkli, sekmeli, sade bir planlama aracı.">
+<meta name="description" content="Clash of Clans için ücretsiz, Türkçe yükseltme planlayıcısı: köyünü yapıştır, inşaatçılar, laboratuvar ve hayvan barınağı için gün gün planını gör.">
+<meta property="og:title" content="Yükseltme planlayıcı">
+<meta property="og:description" content="Köyünü yapıştır, ne zaman neyi yükselteceğini gün gün gör. Ücretsiz ve Türkçe. Resmi değildir, Supercell tarafından onaylanmamıştır.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#12355b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312355b'/%3E%3Crect x='12' y='34' width='10' height='18' rx='2' fill='%23f2b632'/%3E%3Crect x='27' y='24' width='10' height='28' rx='2' fill='%23f2b632'/%3E%3Crect x='42' y='12' width='10' height='40' rx='2' fill='%23f2b632'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -326,12 +332,13 @@ const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart
 const mins=v=>{const[a,b]=String(v).split(":").map(Number);return(a||0)*60+(b||0)};
 const laneName=j=>j.lane==="b"?"İnşaatçı "+(j.idx+1):j.lane==="l"?"Laboratuvar":"Hayvan Barınağı";
 const date=s=>s<60?"şimdi":dfmt.format(new Date((NOW+s)*1000));
+const jdate=j=>j.run?"sürüyor":date(j.start);
 const when=s=>s<60?"şimdi":s<86400?fmt(s)+" sonra":dfmt.format(new Date((NOW+s)*1000));
 const costTxt=j=>j.ghost?"veride yok":j.run?"ödendi":big(j.cost)+" "+RN[j.r];
 let P,P0,NOW,TIPS=[],NARR=[];
 function opts(){return{now:NOW,goal:O.goal,useRes:O.useRes,inc:O.inc,stock:O.stock,sleep:O.sleep,discB:O.discB,discL:O.discL,nb:O.nb||S.nb,fav:O.fav}}
 function compute(){
- NOW=Date.now()/1000;const o=opts();
+ NOW=Date.now()/1000;if(E.settle(S,NOW))save();const o=opts();
  P=E.plan(S,o);
  if(O.appk&&P.crit){P=E.plan(S,Object.assign({},o,{appKey:P.crit.k}))}
  P0=O.useRes?E.plan(S,Object.assign({},o,{useRes:false})):P;
@@ -433,7 +440,7 @@ function renderTakvim(){
  $("key").innerHTML=Object.values(CL).map(([n,c])=>`<span><i class="dot" style="background:var(${c})"></i>${n}</span>`).join("");
  $("qtabs").innerHTML=[["b","İnşaatçılar"],["l","Laboratuvar"],["p","Hayvan Barınağı"]].map(([k,n])=>`<button class="pill" data-qt="${k}" aria-pressed="${k===O.qt}">${n}</button>`).join("");
  const js=P.jobs.filter(j=>j.lane===O.qt).sort((a,b)=>a.start-b.start);
- $("queue").innerHTML=js.slice(0,O.qn).map(j=>`<li><span class="dt">${date(j.start)}</span><div><div class="nm">${esc(j.n)} → ${j.to}${j.nw?" (yeni)":""}</div><span class="sub">${CL[j.cls][0]}${j.lane==="b"?" · İnşaatçı "+(j.idx+1):""}</span></div><div class="c">${costTxt(j)}<small>${fmt(j.end-j.start)}</small></div></li>`).join("")||'<li><span></span><span class="sub">Bu bölümde iş yok.</span></li>';
+ $("queue").innerHTML=js.slice(0,O.qn).map(j=>`<li><span class="dt">${jdate(j)}</span><div><div class="nm">${esc(j.n)} → ${j.to}${j.nw?" (yeni)":""}</div><span class="sub">${CL[j.cls][0]}${j.lane==="b"?" · İnşaatçı "+(j.idx+1):""}</span></div><div class="c">${costTxt(j)}<small>${fmt(j.end-j.start)}</small></div></li>`).join("")||'<li><span></span><span class="sub">Bu bölümde iş yok.</span></li>';
  $("qmore").hidden=js.length<=O.qn;
 }
 function renderGanimet(){
@@ -464,7 +471,7 @@ function renderKoy(){
    if(!bs.length)continue;h+=`<div class="grp">${gn}</div>`;
    for(const b of bs){
     const m=R(b.rth,th),have=S.bl[b.id]||[],miss=E.MERGE[b.id]&&!have.length?0:E.missing(S,b.id),inst=[...have,...Array(miss).fill(0)];
-    if(!inst.length){h+=`<div class="row b"><div><div class="nm">${esc(b.n)}</div><span class="lockd">Birleştirme ile yapılır; köy verisiyle gelir.</span></div></div>`;continue}
+    if(!inst.length){h+=`<div class="row b"><div><div class="nm">${esc(b.n)}</div><span class="lockd">${E.MERGE[b.id]?"Birleştirme ile yapılır; köy verisiyle gelir.":"Hepsi birleştirilmiş binalara dönüştü."}</span></div></div>`;continue}
     h+=`<div class="row b"><div><div class="nm">${esc(b.n)} <span class="sub">· ${inst.filter(x=>x>=m).length}/${inst.length} max (${m})</span></div><div class="inst">${inst.map((v,i)=>`<input id="bl${b.id}_${i}" type="number" inputmode="numeric" min="0" max="${m}" value="${v}" data-k="bl" data-id="${b.id}" data-i="${i}" class="${v>=m?"mx":v===0?"zero":""}" aria-label="${esc(b.n)} ${i+1}">`).join("")}</div></div></div>`;
    }
   }

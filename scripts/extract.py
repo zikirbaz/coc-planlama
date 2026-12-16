@@ -139,7 +139,7 @@ HN = {h['name']: tr(h['TID']['name'], h['name']) for h in d['heroes']}
 for e in d['equipment']:
     L = e['levels']
     out['eq'].append({'id': e['_id'], 'n': tr(e['TID']['name'], e['name']), 'en': e['name'], 'h': HN.get(e['hero'], e['hero']),
-                      'ep': e.get('rarity') == 'Epic',
+                      'ep': str(e.get('rarity', '')).lower() == 'epic',
                       'o': [[l['upgrade_cost'].get('shiny_ore', 0), l['upgrade_cost'].get('glowy_ore', 0), l['upgrade_cost'].get('starry_ore', 0)] for l in L],
                       'rq': [l['required_blacksmith_level'] for l in L], 'rth': [l['required_townhall'] for l in L]})
 
