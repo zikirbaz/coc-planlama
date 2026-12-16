@@ -296,6 +296,7 @@ footer a{color:var(--gold)}
 <footer>
 <div class="wrap">
 <p>Bu materyal resmi değildir ve Supercell tarafından onaylanmamıştır. Daha fazla bilgi için lütfen Supercell'in Hayran İçeriği Politikasını inceleyin: <a href="https://supercell.com/en/fan-content-policy/tr/">www.supercell.com/en/fan-content-policy/tr/</a>.</p>
+<p>Ziyaretleri saymak için çerez kullanmayan ve kimseyi tanımlamayan GoatCounter kullanılır.</p>
 <p>Veri: oyun dosyalarından derlenen topluluk statik verisi (<span id="dth"></span> dahil). Supercell denge güncellemelerinde maliyet ve süreler değişebilir. Köyün ve ayarların yalnızca bu cihazda saklanır.</p>
 </div>
 </footer>
@@ -305,6 +306,10 @@ footer a{color:var(--gold)}
 const D=__DATA__;
 __ENGINE__
 const E=makeEngine(D);
+// Ziyaretci sayaci (GoatCounter): cerez kullanmaz, kimseyi tanimlamaz; sadece yayindaki sitede calisir.
+const GC=/github\.io$|koyplanlayici/.test(location.hostname);
+if(GC){const s=document.createElement("script");s.async=true;s.src="https://gc.zgo.at/count.js";s.dataset.goatcounter="https://zikirbaz.goatcounter.com/count";document.head.appendChild(s)}
+const track=n=>{if(!GC)return;const f=()=>{try{window.goatcounter.count({path:n,title:n,event:true})}catch(e){}};if(window.goatcounter&&window.goatcounter.count)f();else setTimeout(f,3000)};
 {const s=document.getElementById("dth");if(s)s.textContent="KB"+D.th;}
 const KEY="coc-plan-v2",$=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat("tr-TR");
@@ -545,10 +550,10 @@ const num=id=>Math.max(0,+$(id).value||0);
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;
  if(b.id==="impb"){$("perr").textContent="";$("dlg").classList.add("open");$("paste").focus();return}
- if(b.id==="copyb"){const lines=[`KB${S.th} planı — öncelik: ${GOALS[O.goal][0]}`];for(const j of P.jobs.filter(j=>!j.run&&j.start<7*86400).sort((a,b)=>a.start-b.start).slice(0,15))lines.push(`${date(j.start)} · ${laneName(j)}: ${j.n} → ${j.to} (${costTxt(j)}, ${fmt(j.end-j.start)})`);
+ if(b.id==="copyb"){track("hafta-kopyalandi");const lines=[`KB${S.th} planı — öncelik: ${GOALS[O.goal][0]}`];for(const j of P.jobs.filter(j=>!j.run&&j.start<7*86400).sort((a,b)=>a.start-b.start).slice(0,15))lines.push(`${date(j.start)} · ${laneName(j)}: ${j.n} → ${j.to} (${costTxt(j)}, ${fmt(j.end-j.start)})`);
   navigator.clipboard.writeText(lines.join("\n")).then(()=>{b.textContent="Kopyalandı"},()=>{b.textContent="Kopyalanamadı"}).finally(()=>setTimeout(()=>{if($("copyb"))$("copyb").textContent="Bu haftayı kopyala"},2000));return}
- if(b.dataset.goal){O.goal=b.dataset.goal;commit();return}
- if(b.dataset.view){O.view=b.dataset.view;save();try{history.replaceState(null,"","#"+O.view)}catch(x){}render();return}
+ if(b.dataset.goal){O.goal=b.dataset.goal;track("hedef-"+O.goal);commit();return}
+ if(b.dataset.view){O.view=b.dataset.view;track("sekme-"+O.view);save();try{history.replaceState(null,"","#"+O.view)}catch(x){}render();return}
 });
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==O.view){O.view=h;render()}});
 $("setb").addEventListener("click",()=>{renderSettings();$("sdlg").classList.add("open")});
@@ -557,7 +562,7 @@ for(const d of[$("dlg"),$("sdlg")])d.addEventListener("click",e=>{if(e.target===
 document.addEventListener("keydown",e=>{if(e.key==="Escape")for(const d of[$("dlg"),$("sdlg")])d.classList.remove("open")});
 $("pcan").addEventListener("click",()=>$("dlg").classList.remove("open"));
 $("pgo").addEventListener("click",()=>{const r=E.importExport($("paste").value);if(r.err){$("perr").textContent=r.err;return}
- snap();if(isSample)O.fav={};S=r.S;unk=r.unk;isSample=false;O.nb=0;O.view="bugun";$("dlg").classList.remove("open");$("paste").value="";commit();window.scrollTo(0,0)});
+ track("koy-yapistirildi");snap();if(isSample)O.fav={};S=r.S;unk=r.unk;isSample=false;O.nb=0;O.view="bugun";$("dlg").classList.remove("open");$("paste").value="";commit();window.scrollTo(0,0)});
 $("th").addEventListener("change",e=>{snap();const t=+e.target.value;if(isSample)S=E.preset(t);else S.th=t;commit();renderSettings()});
 $("nb").addEventListener("change",e=>{snap();const v=+e.target.value;O.nb=v===S.nb?0:v;commit()});
 $("db").addEventListener("change",e=>{O.discB=+e.target.value;commit()});
