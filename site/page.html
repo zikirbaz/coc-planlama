@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoC yükseltme planlayıcı</title>
+<meta name="claude:search" content="Clash of Clans için Türkçe yükseltme planlayıcısı. Oyundaki köy verisini yapıştırırsın; şimdi hangi yükseltmeyi başlatacağını, inşaatçılar, laboratuvar ve hayvan barınağı için gün gün takvimi, gereken ganimeti ve kahraman ekipmanı için cevheri gösterir. Lacivert ve altın renkli, sekmeli, sade bir planlama aracı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fa,#0b1726);--card:light-dark(#fff,#13243a);--soft:light-dark(#f3f6fb,#0e1d31);--ink:light-dark(#10213a,#e9eef6);--mut:light-dark(#566479,#9fb0c6);--line:light-dark(#d6deea,#24395a);--navy:#12355b;--gold:#f2b632;--bad:light-dark(#b3261e,#ff7a70);--ok:light-dark(#16804a,#5ad48e);--c-gate:light-dark(#12355b,#4d7fc0);--c-hero:#f2b632;--c-off:#d23c9b;--c-def:#c0492b;--c-res:#2e9e5b;--c-lab:#7b4fc9;--c-pet:#1597a5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:max(16px,4vw)}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;padding:20px 0 22px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand h1{font-size:22px;color:var(--gold)}
+.obtn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #2f5888;background:transparent;color:#fff;font-weight:800;cursor:pointer}
+.gbtn{min-height:52px;padding:0 24px;border-radius:14px;border:0;background:var(--gold);color:#10213a;font-weight:800;font-size:18px;cursor:pointer}
+.head{font:400 clamp(30px,4.6vw,46px)/1.08 "Lilita One",sans-serif;margin:14px 0 8px;max-width:22ch}
+.head b{color:var(--gold);font-weight:400}
+.hsub{color:#cfdcec;margin:0 0 16px;max-width:62ch}
+.how{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;color:#cfdcec;font-size:14px}
+.how li::before{content:attr(data-n);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2f5888;color:#fff;font-weight:800;font-size:13px;margin-right:6px}
+.lanes{display:grid;gap:8px;max-width:640px}
+.ln{display:grid;grid-template-columns:120px minmax(0,1fr) 72px;gap:10px;align-items:center;font-size:14px;font-weight:800}
+.ln .tr{height:14px;border-radius:7px;background:#0d2846;overflow:hidden}
+.ln .tr i{display:block;height:100%;border-radius:7px;background:#4d7fc0}
+.ln.top .tr i{background:var(--gold)}
+.ln span:last-child{text-align:end}
+.hrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+#vnote{font-size:13px;color:#cfdcec}
+</style>
+<header>
+<div class="wrap">
+<div class="brand"><h1>Yükseltme planlayıcı</h1><button class="obtn" id="setb">Ayarlar</button></div>
+<div id="hero"></div>
+</div>
+</header>
+
+<style>
+.goalbar{background:var(--card);border-bottom:1px solid var(--line)}
+.goalbar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px}
+.goalbar b{font-size:14px;margin-right:2px}
+.pill{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:transparent;font-weight:800;cursor:pointer}
+.pill[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.gd{flex-basis:100%;font-size:14px;color:var(--mut);margin:0}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:8px}
+nav.tabs button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:transparent;font-weight:800;cursor:pointer;color:var(--mut)}
+nav.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
+</style>
+<div class="goalbar"><div class="wrap" id="goals"></div></div>
+<nav class="tabs" aria-label="Bölümler"><div class="wrap" id="tabs" role="tablist"></div></nav>
+
+<style>
+main{padding-block:18px 32px}
+.view h2{font-size:clamp(26px,3.4vw,32px);margin-bottom:4px}
+.lead{color:var(--mut);margin:0 0 14px;max-width:72ch}
+.story{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px;display:grid;gap:8px}
+.story p{margin:0;max-width:75ch}
+.story b{font-weight:800}
+.tip{display:grid;gap:6px;background:light-dark(#fff8e6,#2a2410);border:2px solid var(--gold);border-radius:16px;padding:14px 16px;margin-bottom:18px}
+.tip h3{font-size:22px}
+.tip p{margin:0}
+.tip b{font-weight:800}
+.now{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:6px;align-content:start}
+.card.idle{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.lane{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--mut)}
+.dot{width:12px;height:12px;border-radius:4px;flex:none;display:inline-block}
+.big{font-weight:800;font-size:18px;line-height:1.2}
+.sub{font-size:14px;color:var(--mut)}
+.go{color:var(--ok);font-weight:800}
+.cur{font-size:14px;color:var(--mut);padding-bottom:6px;border-bottom:1px solid var(--line)}
+ol.q{list-style:none;margin:0;padding:0}
+ol.q li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.dt{font-size:13px;font-weight:800;color:var(--mut)}
+.nm{font-weight:800;line-height:1.25}
+.c{text-align:end;font-size:14px;font-weight:800;white-space:nowrap}
+.c small{display:block;font-weight:700;color:var(--mut)}
+.sm{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:transparent;font-weight:800;font-size:14px;cursor:pointer;margin-top:10px}
+.ex{font-size:13px;color:var(--mut);margin:6px 0 14px}
+</style>
+<main class="wrap">
+
+<section class="view" id="v-bugun" aria-labelledby="t-bugun">
+<div id="tips"></div>
+<h2>Şimdi ne yapmalı</h2>
+<p class="lead">Yeşil çerçeveli kartlar boşta: hemen başlatabilirsin.</p>
+<div class="now" id="now"></div>
+<h2>Önümüzdeki 7 gün</h2>
+<p class="lead">Sırayla başlatacağın yükseltmeler.</p>
+<ol class="q" id="week"></ol>
+</section>
+
+<style>
+.gtools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.gbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 0 10px 10px}
+.gin{position:relative}
+.grow{position:relative;height:36px;border-bottom:1px solid var(--line)}
+.glab{position:sticky;left:0;z-index:2;width:92px;height:36px;display:flex;align-items:center;font-size:13px;font-weight:800;background:var(--card)}
+.gt{position:absolute;inset:0 0 0 92px}
+.blk{position:absolute;top:5px;height:26px;border-radius:6px;border:0;padding:0 5px;color:#fff;font:700 12px/26px Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;cursor:pointer;box-shadow:inset -1px 0 0 #0004}
+.blk.hero{color:#10213a}
+.blk.run{background-image:repeating-linear-gradient(135deg,#fff3 0 6px,transparent 6px 12px)}
+.blk.crit{box-shadow:inset 0 -4px 0 #10213a}
+.blk.sel{outline:3px solid var(--ink);z-index:1}
+.ticks{position:relative;height:24px;margin-left:92px}
+.ticks span{position:absolute;top:2px;font-size:13px;color:var(--mut);white-space:nowrap;border-left:1px solid var(--line);padding-left:4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:700;color:var(--mut);margin-top:10px}
+.key span{display:flex;align-items:center;gap:6px}
+.det{min-height:24px;margin:12px 0 0;font-weight:700}
+</style>
+<section class="view" id="v-takvim" hidden>
+<h2>Takvim</h2>
+<p class="lead" id="glead"></p>
+<div class="gtools" id="zoom"></div>
+<div class="gbox"><div class="scroll" id="gscroll"><div class="gin" id="gantt"></div></div></div>
+<div class="key" id="key"></div>
+<p class="det" id="gdet" aria-live="polite">Ayrıntı için bir bloğa dokun.</p>
+<h2 style="margin-top:22px">Tüm sıra</h2>
+<div class="gtools" id="qtabs"></div>
+<ol class="q" id="queue"></ol>
+<button class="sm" id="qmore">Daha fazla göster</button>
+</section>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fig b{display:block;font:400 clamp(24px,3.2vw,30px)/1.1 "Lilita One",sans-serif}
+.fig small{font-size:13px;color:var(--mut);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:800;color:var(--mut)}
+.inp{min-height:44px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);padding:0 10px;width:100%}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+.chk input{width:22px;height:22px}
+.mon{display:grid;gap:6px}
+.mrow{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:8px;align-items:center;font-size:13px}
+.mrow.h{font-weight:800;color:var(--mut)}
+.bar{height:20px;border-radius:4px;background:var(--soft);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;opacity:.4}
+.bar em{position:absolute;left:6px;top:0;font:700 12px/20px Nunito,sans-serif;font-style:normal}
+</style>
+<section class="view" id="v-ganimet" hidden>
+<h2>Ganimet</h2>
+<p class="lead">Bu KB'yi bitirmek için harcayacakların. Duvarlar ayrı gösteriliyor: anında yükseldikleri için takvimde yer kaplamazlar, sadece o an boşta bir inşaatçı gerekir.</p>
+<div class="figs" id="rfigs"></div>
+<div class="panel">
+<label class="chk"><input type="checkbox" id="useres"> Planı ganimet gelirime göre yap</label>
+<p class="ex">Açarsan bir yükseltme, kaynağı birikene kadar beklemeye alınır. Kapalıyken plan yalnızca süreye bakar.</p>
+<div class="grid" id="resin" hidden>
+<label class="f">Günlük altın<input class="inp" type="number" inputmode="numeric" id="ig" min="0" step="100000"></label>
+<label class="f">Günlük iksir<input class="inp" type="number" inputmode="numeric" id="ie" min="0" step="100000"></label>
+<label class="f">Günlük kara iksir<input class="inp" type="number" inputmode="numeric" id="id" min="0" step="1000"></label>
+<label class="f">Eldeki altın<input class="inp" type="number" inputmode="numeric" id="sg" min="0" step="100000"></label>
+<label class="f">Eldeki iksir<input class="inp" type="number" inputmode="numeric" id="se" min="0" step="100000"></label>
+<label class="f">Eldeki kara iksir<input class="inp" type="number" inputmode="numeric" id="sd" min="0" step="1000"></label>
+</div>
+</div>
+<h2>Aylık ihtiyaç</h2>
+<p class="lead" id="mlead"></p>
+<div class="mon" id="mon"></div>
+</section>
+
+<style>
+.vt{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+.vt button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:transparent;font-weight:800;cursor:pointer}
+.vt button[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.grp{font:800 14px/1.2 Nunito,sans-serif;color:var(--mut);margin:16px 0 4px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row.b{grid-template-columns:minmax(0,1fr)}
+.fav{width:44px;height:44px;border:0;background:none;cursor:pointer;font-size:22px;color:var(--line)}
+.fav[aria-pressed=true]{color:var(--gold)}
+.prog{height:6px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--gold)}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:40px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:800;font-size:18px;cursor:pointer}
+.step input,.inst input{width:56px;height:44px;text-align:center;border-radius:10px;border:1.5px solid var(--line);background:var(--soft);font-size:16px;font-weight:800}
+.step span{font-size:13px;color:var(--mut);width:34px}
+.inst{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.inst input.mx{border-color:var(--gold)}
+.inst input.zero{border-style:dashed}
+.lockd{font-size:13px;color:var(--mut);font-weight:700}
+.ore{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+</style>
+<section class="view" id="v-koy" hidden>
+<h2>Köyüm</h2>
+<p class="lead">Yapıştırınca kendiliğinden dolar; elle de düzeltebilirsin. Kesikli kutu: henüz inşa edilmedi. Altın çerçeve: bu Belediye Binası için max. ★ ile ordunda kullandığın birlik ve büyüleri işaretle, laboratuvarda öne alınırlar.</p>
+<div class="vt" id="vtabs" role="tablist"></div>
+<div id="vil"></div>
+<p class="ex" id="unk"></p>
+<button class="sm" id="undo" disabled>Son değişikliği geri al</button>
+</section>
+
+<section class="view" id="v-ekipman" hidden>
+<h2>Ekipman</h2>
+<div id="eq"></div>
+</section>
+
+<style>
+.guide{columns:2 320px;column-gap:28px}
+.guide div{break-inside:avoid;margin-bottom:16px}
+.guide h3{font-size:22px;margin-bottom:4px}
+.guide p{margin:0;max-width:62ch}
+</style>
+<section class="view" id="v-nasil" hidden>
+<h2 style="margin-bottom:12px">Plan nasıl hesaplanıyor?</h2>
+<div class="guide">
+<div><h3>Önce kilit açan binalar</h3><p>Laboratuvar, Kahramanlar Salonu, Hayvan Barınağı ve Demirci başka yükseltmelerin önünü açar; her hedefte ilk sıradadır. Henüz açılmamış bir birlik varsa onu açan kışla ya da fabrika da öne alınır. Laboratuvar yükselirken araştırma yapılamaz; araç, laboratuvar seviyesini bekleyen bir araştırma varsa laboratuvarı boşaltıp yükseltmeyi seçer.</p></div>
+<div><h3>Öncelikler</h3><p>Saldırı: kahramanlar ve ordu binaları önce. Savunma: savunma binaları önce. Ganimet: toplayıcılar, sondalar ve depolar önce. En hızlı: sınıf ayrımı yok, sadece toplam süre.</p></div>
+<div><h3>En uzun zincir önce</h3><p>Aynı öncelikteki işlerden, geride kalan süresi en uzun olan önce başlar. Böylece uzun zincirler sona kalıp diğer inşaatçıları boşta bekletmez. Bir kahramanı aynı anda yalnız bir inşaatçı yükseltebildiği için, kalan seviyeleri çok olan bir kahraman toplam süreyi tek başına belirleyebilir; takvimde bu zincirin altı koyu çizgiyle işaretlenir.</p></div>
+<div><h3>Uyku ve ganimet</h3><p>Uyku saatleri isteğe bağlıdır; açarsan o saatlerde yeni yükseltme başlamaz, gece biten inşaatçı sabahı bekler. Ganimet açıksa bir iş, kaynağı birikmeden başlamaz; en öncelikli iş beklerken yalnızca başka kaynak kullanan işler araya girer.</p></div>
+<div><h3>Yardımcılar ve indirimler</h3><p>İnşaatçı Çırağı ve Laboratuvar Asistanı her 23 saatte bir, seviyesi kadar saat kazandırır. Gold Pass gibi indirimler seçtiğin oranda süreyi kısaltır. İpuçlarındaki kazançlar, plan o değişiklikle baştan hesaplanarak bulunur.</p></div>
+<div><h3>Bilinen sınırlar</h3><p>Veri oyun dosyalarından derlenen bir topluluk setinden gelir ve en yeni içeriğin gerisinde kalabilir; tanınmayan öğeler Köyüm sekmesinde listelenir. Birleştirmeyle yapılan binalar, işçilik istasyonu, süper şarj, depo sınırları ve İnşaatçı Üssü hesaba katılmaz. Süreler tahmindir.</p></div>
+</div>
+</section>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.dlg.open{display:flex}
+.dlg>div{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(580px,100%);max-height:90vh;overflow:auto}
+.dlg h2{font-size:26px;margin-bottom:6px}
+.steps{margin:0 0 10px;padding-left:20px}
+.dlg textarea{width:100%;height:140px;border-radius:10px;border:1.5px solid var(--line);background:var(--soft);color:inherit;font:14px/1.4 ui-monospace,monospace;padding:8px}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.act button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:transparent;font-weight:800;cursor:pointer}
+.act .ok{background:var(--navy);border-color:var(--navy);color:#fff}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:20px;margin:6px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div>
+<h2 id="dlgt">Köyünü yapıştır</h2>
+<ol class="steps"><li>Oyunda Ayarlar → Diğer Ayarlar → Veri Dışa Aktarma → Kopyala.</li><li>Kopyalanan metni aşağıya yapıştır. Metin cihazından çıkmaz, oyuncu etiketin kaydedilmez.</li></ol>
+<textarea id="paste" placeholder='{"tag":"#...","timestamp":...}' aria-label="Köy verisi"></textarea>
+<p class="err" id="perr"></p>
+<div class="act"><button id="pcan">Vazgeç</button><button class="ok" id="pgo">İçe aktar</button></div>
+</div></div>
+<div class="dlg" id="sdlg" role="dialog" aria-modal="true" aria-labelledby="sdlgt"><div>
+<h2 id="sdlgt">Ayarlar</h2>
+<div class="grid" style="margin-top:10px">
+<label class="f">Belediye Binası (KB)<select class="inp" id="th"></select></label>
+<label class="f">İnşaatçı sayısı<select class="inp" id="nb"></select></label>
+<label class="f">İnşaat süresi indirimi<select class="inp" id="db"><option value="0">Yok</option><option value="10">%10</option><option value="15">%15</option><option value="20">%20</option></select></label>
+<label class="f">Araştırma süresi indirimi<select class="inp" id="dl"><option value="0">Yok</option><option value="10">%10</option><option value="15">%15</option><option value="20">%20</option></select></label>
+<label class="f">İnşaatçı Çırağı<select class="inp" id="h0"></select></label>
+<label class="f">Lab. Asistanı<select class="inp" id="h1"></select></label>
+</div>
+<label class="chk" style="margin-top:12px"><input type="checkbox" id="slon"> Uyku saatlerini hesaba kat (isteğe bağlı)</label><p class="ex" style="margin-top:0">Açarsan bu saatlerde yeni yükseltme başlatılmaz; gece biten inşaatçı sabahı bekler.</p>
+<div class="two" id="slt"><label class="f">Yatış<input class="inp" type="time" id="sla"></label><label class="f">Kalkış<input class="inp" type="time" id="slb"></label></div>
+<label class="chk" style="margin-top:6px"><input type="checkbox" id="appk"> Çırağı her gün en uzun zincire veriyorum</label>
+<p class="ex">İndirimler Gold Pass gibi süre kısaltmaları içindir. Ayarlar bu cihazda saklanır.</p>
+<div class="act"><button class="sm" id="pPrev" style="margin:0 auto 0 0">Örnek köye dön</button><button class="ok" id="scl">Tamam</button></div>
+</div></div>
+
+<style>
+footer{background:var(--navy);color:#cfdcec;font-size:13px;padding:18px 0 24px}
+footer p{margin:0 0 6px;max-width:90ch}
+footer a{color:var(--gold)}
+</style>
+<footer>
+<div class="wrap">
+<p>Bu materyal resmi değildir ve Supercell tarafından onaylanmamıştır. Daha fazla bilgi için lütfen Supercell'in Hayran İçeriği Politikasını inceleyin: <a href="https://supercell.com/en/fan-content-policy/tr/">www.supercell.com/en/fan-content-policy/tr/</a>.</p>
+<p>Veri: oyun dosyalarından derlenen topluluk statik verisi (<span id="dth"></span> dahil). Supercell denge güncellemelerinde maliyet ve süreler değişebilir. Köyün ve ayarların yalnızca bu cihazda saklanır.</p>
+</div>
+</footer>
+
+<script>
+{
+const D=__DATA__;
+__ENGINE__
+const E=makeEngine(D);
+{const s=document.getElementById("dth");if(s)s.textContent="KB"+D.th;}
+const KEY="coc-plan-v2",$=id=>document.getElementById(id);
+const nf=new Intl.NumberFormat("tr-TR");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const big=n=>n>=1e9?(n/1e9).toFixed(2).replace(".",",")+" Mr":n>=1e6?(n/1e6).toFixed(n>=1e8?0:1).replace(".",",")+" M":n>=1e3?Math.round(n/1e3)+" B":nf.format(Math.round(n));
+const fmt=s=>{s=Math.max(0,s);if(s<60)return"anında";const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.round(s%3600/60);return d?d+"g"+(h?" "+h+"sa":""):h?h+"sa"+(m?" "+m+"dk":""):m+"dk"};
+const days=s=>{const d=s/86400;return d>=10?Math.round(d)+" gün":d>=1?d.toFixed(1).replace(".",",")+" gün":fmt(s)};
+const dfmt=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"short"}),yfmt=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"});
+const RN={g:"altın",e:"iksir",d:"kara iksir"};
+const SUF={e:["","e","ye","e","e","e","ya","ye","e","a","a","e","ye","e","e","e","ya","ye","e"],i:["","i","yi","ü","ü","i","yı","yi","i","u","u","i","yi","ü","ü","i","yı","yi","i"],de:["","de","de","te","te","te","da","de","de","da","da","de","de","te","te","te","da","de","de"]};
+const kb=(n,c)=>"KB"+n+"'"+SUF[c][n];
+const CL={gate:["Kilit açan bina","--c-gate"],hero:["Kahraman","--c-hero"],off:["Ordu binası","--c-off"],def:["Savunma","--c-def"],res:["Kaynak binası","--c-res"],lab:["Araştırma","--c-lab"],pet:["Evcil hayvan","--c-pet"]};
+const GOALS={war:["Saldırı","Kahramanlar ve ordu binaları önce; ★ işaretli birlikler laboratuvarda öne alınır."],def:["Savunma","Savunma binaları önce, sonra kahramanlar ve ordu."],farm:["Ganimet","Toplayıcılar, sondalar ve depolar önce."],fast:["En hızlı","Sadece toplam süreye bakılır: Belediye Binası'nı en kısa sürede bitirirsin."]};
+const TABS=[["bugun","Bugün"],["takvim","Takvim"],["ganimet","Ganimet"],["koy","Köyüm"],["ekipman","Ekipman"],["nasil","Nasıl çalışır"]];
+const ZOOM=[[14,"2 hafta"],[60,"2 ay"],[180,"6 ay"],[0,"Tümü"]];
+const defO=()=>({goal:"war",useRes:false,inc:{g:4e6,e:4e6,d:4e4},stock:{g:0,e:0,d:0},sleep:{on:false,a:0,b:480},discB:0,discL:0,nb:0,fav:{},efav:{},ore:{s:0,g:0,st:0},zoom:60,qt:"b",vt:"bld",qn:30,view:"bugun",appk:false,sv2:1});
+let S=E.preset(14),O=defO(),isSample=true,unk=[],hist=[];
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.S&&s.S.v===2){S=s.S;O=Object.assign(defO(),s.O);isSample=!!s.sample;unk=s.unk||[]}
+ else{const v1=JSON.parse(localStorage.getItem("coc-plan-v1"));if(v1&&v1.lv&&v1.th){S=E.preset(v1.th);Object.assign(S.lv,v1.lv);O.fav=v1.fav||{}}}}catch(e){}
+if(!O.sv2){O.sleep.on=false;O.sv2=1}
+const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))O.view=h;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,O,sample:isSample,unk}))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify({S,O,isSample}));if(hist.length>50)hist.shift()};
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const mins=v=>{const[a,b]=String(v).split(":").map(Number);return(a||0)*60+(b||0)};
+const laneName=j=>j.lane==="b"?"İnşaatçı "+(j.idx+1):j.lane==="l"?"Laboratuvar":"Hayvan Barınağı";
+const date=s=>s<60?"şimdi":dfmt.format(new Date((NOW+s)*1000));
+const when=s=>s<60?"şimdi":s<86400?fmt(s)+" sonra":dfmt.format(new Date((NOW+s)*1000));
+const costTxt=j=>j.ghost?"veride yok":j.run?"ödendi":big(j.cost)+" "+RN[j.r];
+let P,P0,NOW,TIPS=[],NARR=[];
+function opts(){return{now:NOW,goal:O.goal,useRes:O.useRes,inc:O.inc,stock:O.stock,sleep:O.sleep,discB:O.discB,discL:O.discL,nb:O.nb||S.nb,fav:O.fav}}
+function compute(){
+ NOW=Date.now()/1000;const o=opts();
+ P=E.plan(S,o);
+ if(O.appk&&P.crit){P=E.plan(S,Object.assign({},o,{appKey:P.crit.k}))}
+ P0=O.useRes?E.plan(S,Object.assign({},o,{useRes:false})):P;
+ TIPS=[];NARR=[];
+ if(!P.jobs.length)return;
+ {
+  const dt=s=>esc(dfmt.format(new Date((NOW+s)*1000)));
+  const cr=P.crit&&P.crit.d>P.wb*1.05&&P.crit.d>P.bld*0.85,THB=E.BLD[1000001],nx=S.th<D.th?S.th+1:0;
+  NARR.push(`Bu KB'deki her şeyi max yapmak yaklaşık <b>${days(P.end)}</b> sürüyor. Ama bir sonraki KB'ye geçmek için hepsinin bitmesini beklemen gerekmiyor.`);
+  if(cr&&P.full<86400)NARR.push(`İnşaatçılar ${days(P.bld)} sonra (${dt(P.bld)}) boşalıyor. İşi en uzun süren zincir <b>${esc(P.crit.n)}</b> (${days(P.crit.d)}); bir kahramanı aynı anda tek inşaatçı yükseltebildiği için bitişi o belirliyor.`);
+  else if(cr){
+   const left=P.jobs.filter(j=>j.c.k===P.crit.k&&j.start>=P.full-1);
+   const lv=left.length?left[0].to-1:0,last=left.length?left[left.length-1].to:0;
+   NARR.push(`İlk <b>${days(P.full)}</b> boyunca (${dt(P.full)} tarihine kadar) ${P.B} inşaatçının hepsi dolu çalışıyor. Ondan sonra geriye yalnızca <b>${esc(P.crit.n)}</b> kalıyor${lv?`: ${lv}. seviyeden ${last}. seviyeye kadar`:""} tek inşaatçıyla ${days(P.bld-P.full)} daha sürüyor, bu sırada diğer ${P.B-1} inşaatçı boşta bekliyor.`);
+  }else NARR.push(`İnşaatçılar işleri dengeli paylaşıyor; hepsi aşağı yukarı ${days(P.bld)} sonra (${dt(P.bld)}) boşalıyor.`);
+  if(nx){
+   const at=cr&&P.full>=86400?P.full:P.bld,c=THB.cost[S.th],t=THB.time[S.th];
+   NARR.push(`<b>${kb(nx,'e')} geçmek için en verimli an: ${dt(at)} civarı.</b> ${cr?`O tarihte ${esc(P.crit.n)} bitmemiş olsa da sorun değil; kalan seviyeleri ${kb(nx,'de')} de kaldığı yerden devam eder. Boşta bekleyecek inşaatçılar da yeni KB'nin binalarına geçer.`:"Bu noktada inşaatçıların işi bitmiş olur."} KB${nx} yükseltmesi ${big(c)} altın ve ${fmt(t*(1-O.discB/100))} sürüyor.`);
+  }else NARR.push(`KB${S.th} bu aracın verisindeki en yüksek seviye; oyunda daha yeni bir KB varsa onun yükseltmeleri burada henüz yok.`);
+  if(P.lab>P.bld*1.15)NARR.push(`Laboratuvar bu KB'nin araştırmalarını ${days(P.lab)} sonra bitiriyor; inşaatçılardan ${days(P.lab-P.bld)} daha uzun. Bunun için KB'yi bekletmene gerek yok: laboratuvarı hiç boş bırakmaman yeterli, kalan araştırmalar yeni KB'de de yapılır. Araştırma iksirini burada kullanmak toplam süreyi en çok kısaltır.`);
+  if(P.pet>P.bld*1.15)NARR.push(`Hayvan Barınağı da ${days(P.pet)} sürüyor; onun için de aynısı geçerli, evcil hayvanlar yeni KB'de yükselmeye devam eder.`);
+  if(nx&&(cr||P.lab>P.bld*1.15))NARR.push(`Bir uyarı: Kahramanlar ve araştırmalar geride kalırken KB atlamak, savaşlarda seni daha güçlü rakiplerle eşleştirebilir. Savaş odaklı oynuyorsan kahramanları max'a yakın tutup öyle geçmek isteyebilirsin; ganimet ve ilerleme odaklıysan erken geçmek zaman kazandırır.`);
+ }
+ const lanes=[[P.bld,"inşaatçılar"],[P.lab,"laboratuvar"],[P.pet,"hayvan barınağı"]].sort((a,b)=>b[0]-a[0]);
+ if(P.crit&&P.crit.d>P.wb*1.05&&P.crit.hero){
+  const appLv=S.help[93000000]||0;
+  if(appLv&&!O.appk){const Q=E.plan(S,Object.assign({},o,{appKey:P.crit.k}));const g=P.bld-Q.bld;if(g>86400)TIPS.push(`<b>İnşaatçı Çırağı'nı her gün ${esc(P.crit.n)}'e ver.</b> İnşaatçıların işi yaklaşık ${days(g)} erken biter (${days(P.bld)} yerine ${days(Q.bld)}). Ayarlar'dan bunu açarsan plan buna göre hesaplanır.`)}
+  const cj=P.jobs.filter(j=>j.c.k===P.crit.k&&!j.run).sort((a,b)=>(b.end-b.start)-(a.end-a.start))[0];
+  if(cj){const Q=E.plan(S,Object.assign({},o,O.appk?{appKey:P.crit.k}:{},{skip:{k:P.crit.k,to:cj.to}}));const g=P.bld-Q.bld;if(g>86400)TIPS.push(`<b>Kahraman Kitabı ya da Çekici'yi ${esc(P.crit.n)} ${cj.to}. seviyede kullan.</b> Bu en uzun seviyesi (${fmt(cj.end-cj.start)}); inşaatçıların bitişi yaklaşık ${days(g)} öne gelir. Başka bir yükseltmede kullanırsan bitiş neredeyse hiç değişmez, çünkü süreyi bu zincir belirliyor.`)}
+ }
+
+ if(O.useRes&&P.stuck.length){const z=["g","e","d"].filter(k=>!O.inc[k]).map(k=>RN[k]).join(", ");NARR.unshift(`<b>Dikkat:</b> Günlük ${esc(z||"gelir")} gelirini 0 girdiğin için ${P.unfinished.length} yükseltme planlanamadı ve süreler olduğundan kısa görünüyor. Ganimet sekmesinden gelirini gir ya da ganimet hesabını kapat.`)}
+ if(O.useRes&&P.bld-P0.bld>3*86400)TIPS.push(`<b>Ganimet seni ${days(P.bld-P0.bld)} yavaşlatıyor.</b> Gelirin artarsa inşaatçılar ${days(P0.bld)} sürede biter.`);
+}
+function renderHero(){
+ const how=`<ol class="how"><li data-n="1">Oyunda Ayarlar → Diğer Ayarlar → Veri Dışa Aktarma → Kopyala</li><li data-n="2">Buraya yapıştır</li><li data-n="3">Planını gör</li></ol>`;
+ if(isSample){
+  $("hero").innerHTML=`<p class="head">Ne zaman neyi yükselteceğini <b>gün gün</b> söyleyelim.</p><p class="hsub">Köyünü oyundan kopyalayıp yapıştırman yeterli; seviyeleri tek tek girmen gerekmez.</p><button class="gbtn" id="impb">Köyünü yapıştır</button>${how}<p id="vnote" style="margin-top:12px">Aşağıda örnek bir köy gösteriliyor (${kb(S.th,'e')} yeni geçmiş).</p>`;
+ }else{
+  const L=[["İnşaatçılar",P.bld],["Laboratuvar",P.lab],["Hayvan Barınağı",P.pet]].filter(x=>x[1]>0),mx=Math.max(...L.map(x=>x[1]),1);
+  $("hero").innerHTML=P.jobs.length?`<p class="head">${kb(S.th,'i')} yaklaşık <b>${days(P.end)}</b> sonra bitirirsin.</p><p class="hsub">${esc(yfmt.format(new Date((NOW+P.end)*1000)))} civarı. En uzun süren: ${L.reduce((a,b)=>b[1]>a[1]?b:a)[0].toLocaleLowerCase("tr-TR")}.</p><div class="lanes">${L.map(([n,v])=>`<div class="ln${v===mx?" top":""}"><span>${n}</span><span class="tr"><i style="width:${v/mx*100}%"></i></span><span>${days(v)}</span></div>`).join("")}</div><div class="hrow"><button class="obtn" id="impb">Yeni köy verisi yapıştır</button><button class="obtn" id="copyb">Bu haftayı kopyala</button><span id="vnote">Köy verisi ${dfmt.format(new Date((S.ts||NOW)*1000))} tarihli · ${S.nb} inşaatçı</span></div>`:`<p class="head">KB${S.th} için <b>her şey max!</b></p><div class="hrow"><button class="obtn" id="impb">Yeni köy verisi yapıştır</button></div>`;
+ }
+}
+function renderGoals(){
+ $("goals").innerHTML=`<b>Önceliğin</b>`+Object.entries(GOALS).map(([k,v])=>`<button class="pill" data-goal="${k}" aria-pressed="${k===O.goal}">${v[0]}</button>`).join("")+`<p class="gd">${GOALS[O.goal][1]}</p>`;
+ $("tabs").innerHTML=TABS.map(([k,n])=>`<button role="tab" id="t-${k}" aria-selected="${k===O.view}" data-view="${k}">${n}</button>`).join("");
+ for(const[k]of TABS)$("v-"+k).hidden=k!==O.view;
+}
+function renderBugun(){
+ $("tips").innerHTML=(NARR.length?`<div class="story"><h2>Durumun</h2>${NARR.map(t=>`<p>${t}</p>`).join("")}</div>`:"")+(TIPS.length?`<div class="tip"><h3>Zaman kazandıran hamleler</h3>${TIPS.map(t=>`<p>${t}</p>`).join("")}</div>`:"");
+ const lanes=[];for(let i=0;i<P.B;i++)lanes.push(["b",i]);lanes.push(["l",0],["p",0]);
+ $("now").innerHTML=lanes.map(([l,i])=>{
+  const js=P.jobs.filter(j=>j.lane===l&&j.idx===i).sort((a,b)=>a.start-b.start);if(!js.length)return"";
+  const cur=js.find(j=>j.run&&j.end>1),nx=js.find(j=>!j.run);
+  const idle=nx&&nx.start<60;
+  let h=`<div class="card${idle?" idle":""}"><div class="lane"><span class="dot" style="background:var(${CL[(nx||cur).cls][1]})"></span>${laneName(js[0])}</div>`;
+  if(cur)h+=`<div class="cur">Çalışıyor: ${esc(cur.n)} → ${cur.to} · ${fmt(cur.end)} kaldı</div>`;
+  if(nx)h+=`<div class="big">${esc(nx.n)} → ${nx.to}${nx.nw?" (yeni)":""}</div><div class="sub">${idle?'<span class="go">Hemen başlat</span>':when(nx.start)} · ${costTxt(nx)} · ${fmt(nx.end-nx.start)}</div>`;
+  else h+=`<div class="sub">Bu KB için başka iş yok.</div>`;
+  return h+"</div>";
+ }).join("");
+ const wk=P.jobs.filter(j=>!j.run&&j.start<7*86400).sort((a,b)=>a.start-b.start);
+ $("week").innerHTML=wk.map(j=>`<li><span class="dt">${date(j.start)}</span><div><div class="nm">${esc(j.n)} → ${j.to}${j.nw?" (yeni)":""}</div><span class="sub">${laneName(j)}</span></div><div class="c">${costTxt(j)}<small>${fmt(j.end-j.start)}</small></div></li>`).join("")||'<li><span></span><span class="sub">Bu hafta başlayacak yeni iş yok.</span></li>';
+}
+let selJob=-1;
+function renderTakvim(){
+ const box=$("gscroll"),cw=Math.max(240,box.clientWidth-92-10),total=Math.max(1,P.end/86400);
+ const ppd=cw/Math.min(O.zoom||total,total),w=Math.ceil(total*ppd)+10;
+ $("zoom").innerHTML=ZOOM.map(([z,l])=>`<button class="pill" data-zoom="${z}" aria-pressed="${z===O.zoom}">${l}</button>`).join("");
+ const cr=P.crit&&P.crit.d>P.wb*1.02&&P.crit.d>P.bld*0.85;
+ $("glead").textContent=P.jobs.length?`${P.jobs.length} yükseltme. İlk ${days(P.full)} boyunca bütün inşaatçılar dolu.`+(cr?` Sonra yalnızca ${P.crit.n} kalıyor: bir kahramanı aynı anda tek inşaatçı yükseltebildiği için onun ${days(P.crit.d)} süren zinciri (altı koyu çizgili) inşaatçıların bitişini belirliyor.`:"")+" Taralı bloklar şu an devam eden işler.":"Yapılacak iş yok.";
+ const step=[1,2,7,14,30,60,90,180,365].find(s=>s*ppd>=64)||365;
+ let ticks="";for(let d=0;d<=total;d+=step)ticks+=`<span style="left:${d*ppd}px">${d?dfmt.format(new Date((NOW+d*86400)*1000)):"Bugün"}</span>`;
+ const rows=[];for(let i=0;i<P.B;i++)rows.push(["b",i,"İnşaatçı "+(i+1)]);rows.push(["l",0,"Laboratuvar"],["p",0,"Barınak"]);
+ const ck=cr?P.crit.k:"";
+ $("gantt").style.width=(w+92)+"px";
+ $("gantt").innerHTML=`<div class="ticks" style="width:${w}px">${ticks}</div>`+rows.map(([l,i,n])=>`<div class="grow"><div class="glab">${n}</div><div class="gt">${P.jobs.map((j,k)=>{
+  if(j.lane!==l||j.idx!==i)return"";const x=j.start/86400*ppd,bw=Math.max(3,(j.end-j.start)/86400*ppd);
+  return`<button class="blk ${j.cls}${j.run?" run":""}${j.c.k===ck?" crit":""}${k===selJob?" sel":""}" data-j="${k}" style="left:${x}px;width:${bw}px;background-color:var(${CL[j.cls][1]})" aria-label="${esc(j.n)} → ${j.to}">${bw>46?esc(j.n)+" "+j.to:""}</button>`}).join("")}</div></div>`).join("");
+ $("key").innerHTML=Object.values(CL).map(([n,c])=>`<span><i class="dot" style="background:var(${c})"></i>${n}</span>`).join("");
+ $("qtabs").innerHTML=[["b","İnşaatçılar"],["l","Laboratuvar"],["p","Hayvan Barınağı"]].map(([k,n])=>`<button class="pill" data-qt="${k}" aria-pressed="${k===O.qt}">${n}</button>`).join("");
+ const js=P.jobs.filter(j=>j.lane===O.qt).sort((a,b)=>a.start-b.start);
+ $("queue").innerHTML=js.slice(0,O.qn).map(j=>`<li><span class="dt">${date(j.start)}</span><div><div class="nm">${esc(j.n)} → ${j.to}${j.nw?" (yeni)":""}</div><span class="sub">${CL[j.cls][0]}${j.lane==="b"?" · İnşaatçı "+(j.idx+1):""}</span></div><div class="c">${costTxt(j)}<small>${fmt(j.end-j.start)}</small></div></li>`).join("")||'<li><span></span><span class="sub">Bu bölümde iş yok.</span></li>';
+ $("qmore").hidden=js.length<=O.qn;
+}
+function renderGanimet(){
+ const W=E.wallPlan(S);
+ $("rfigs").innerHTML=[[big(P.tot.g),"altın"],[big(P.tot.e),"iksir"],[big(P.tot.d),"kara iksir"],[big(W.cost),`altın duvarlara · ${W.maxed}/${W.n} max`]].map(([b,s])=>`<div class="fig"><b>${b}</b><small>${s}</small></div>`).join("");
+ $("useres").checked=O.useRes;$("resin").hidden=!O.useRes;
+ for(const[k,id]of[["g","ig"],["e","ie"],["d","id"]])$(id).value=O.inc[k];
+ for(const[k,id]of[["g","sg"],["e","se"],["d","sd"]])$(id).value=O.stock[k];
+ const n=Math.min(12,Math.ceil(P.end/86400/30)||0),m=Array.from({length:n},()=>({g:0,e:0,d:0}));let rest={g:0,e:0,d:0};
+ for(const j of P.jobs){if(j.run)continue;const k=Math.floor(j.start/86400/30);(k<n?m[k]:rest)[j.r]+=j.cost}
+ const mx={g:1,e:1,d:1};for(const r of m)for(const k in mx)mx[k]=Math.max(mx[k],r[k]);
+ const col={g:"#e0a800",e:"var(--c-off)",d:"#5b3a6e"};
+ $("mlead").textContent=O.useRes?`Günlük gelirin ayda yaklaşık ${big(O.inc.g*30)} altın, ${big(O.inc.e*30)} iksir ve ${big(O.inc.d*30)} kara iksir eder.`:"Plana göre her ay ne kadar harcayacağın.";
+ const bar=(v,k)=>`<div class="bar"><i style="width:${v/mx[k]*100}%;background:${col[k]}"></i><em>${v?big(v):"–"}</em></div>`;
+ $("mon").innerHTML=n?`<div class="mrow h"><span>Ay</span><span>Altın</span><span>İksir</span><span>Kara iksir</span></div>`+m.map((r,i)=>`<div class="mrow"><span class="dt">${i+1}. ay</span>${bar(r.g,"g")}${bar(r.e,"e")}${bar(r.d,"d")}</div>`).join("")+(rest.g+rest.e+rest.d?`<div class="mrow"><span class="dt">Sonrası</span><span>${big(rest.g)}</span><span>${big(rest.e)}</span><span>${big(rest.d)}</span></div>`:""):'<p class="go">Harcanacak bir şey kalmadı.</p>';
+}
+const VT=[["bld","Binalar"],["hero","Kahramanlar"],["lab","Laboratuvar"],["pet","Evcil hayvanlar"],["wall","Duvarlar"]];
+const stepper=(k,id,cur,m,label)=>`<div class="step"><button data-k="${k}" data-id="${id}" data-d="-1" aria-label="${esc(label)} azalt">−</button><input id="${k}${id}" type="number" inputmode="numeric" min="0" max="${m}" value="${cur}" data-k="${k}" data-id="${id}" aria-label="${esc(label)} seviye"><button data-k="${k}" data-id="${id}" data-d="1" aria-label="${esc(label)} artır">+</button><span>/${m}</span></div>`;
+const progRow=(cur,m,extra)=>`<div class="sub">${cur>=m?"Bu KB için max":`max ${m} · ${m-cur} seviye kaldı`}${extra||""}</div><div class="prog"><i style="width:${m?Math.min(100,cur/m*100):0}%"></i></div>`;
+function renderKoy(){
+ $("vtabs").innerHTML=VT.map(([k,n])=>`<button role="tab" aria-selected="${k===O.vt}" data-vt="${k}">${n}</button>`).join("");
+ const th=S.th,R=E.capR;let h="";
+ if(O.vt==="bld"){
+  const gates=Object.values(D.gate).slice(0,4);
+  const cls=b=>gates.includes(b.id)?"gate":b.c==="util"||b.c==="th"?"def":b.c;
+  for(const[g,gn]of[["gate","Kilit açan binalar"],["off","Ordu"],["def","Savunma"],["res","Kaynak"]]){
+   const bs=D.bld.filter(b=>b.id!==1000001&&cls(b)===g&&((S.bl[b.id]||[]).length||E.allowed(b.id,th)));
+   if(!bs.length)continue;h+=`<div class="grp">${gn}</div>`;
+   for(const b of bs){
+    const m=R(b.rth,th),have=S.bl[b.id]||[],miss=E.MERGE[b.id]&&!have.length?0:E.missing(S,b.id),inst=[...have,...Array(miss).fill(0)];
+    if(!inst.length){h+=`<div class="row b"><div><div class="nm">${esc(b.n)}</div><span class="lockd">Birleştirme ile yapılır; köy verisiyle gelir.</span></div></div>`;continue}
+    h+=`<div class="row b"><div><div class="nm">${esc(b.n)} <span class="sub">· ${inst.filter(x=>x>=m).length}/${inst.length} max (${m})</span></div><div class="inst">${inst.map((v,i)=>`<input id="bl${b.id}_${i}" type="number" inputmode="numeric" min="0" max="${m}" value="${v}" data-k="bl" data-id="${b.id}" data-i="${i}" class="${v>=m?"mx":v===0?"zero":""}" aria-label="${esc(b.n)} ${i+1}">`).join("")}</div></div></div>`;
+   }
+  }
+  const W=D.thw[th];if(W)h+=`<div class="grp">Belediye Binası silahı</div><div class="row b"><div><div class="nm">${esc(W.n)}</div><div class="inst"><input id="thw" type="number" min="1" max="${W.cost.length}" value="${S.thw||1}" data-k="thw" data-id="0" aria-label="${esc(W.n)} seviye"></div></div></div>`;
+ }else if(O.vt==="hero"||O.vt==="lab"){
+  const cats=O.vt==="hero"?[["hero",""]]:[["et","İksir birlikleri"],["dt","Kara iksir birlikleri"],["siege","Kuşatma makineleri"],["es","İksir büyüleri"],["ds","Kara büyüler"]];
+  for(const[c,cn]of cats){
+   if(cn)h+=`<div class="grp">${cn}</div>`;
+   for(const it of D.items.filter(i=>i.c===c)){
+    if(it.uth>th){h+=`<div class="row"><span></span><div class="nm">${esc(it.n)}</div><span class="lockd">${kb(it.uth,'de')} açılır</span></div>`;continue}
+    const m=R(it.rth,th),cur=S.lv[it.id]||0;
+    h+=`<div class="row">${c==="hero"?"<span></span>":`<button class="fav" data-fav="${it.id}" aria-pressed="${!!O.fav[it.id]}" aria-label="${esc(it.n)} favori">★</button>`}<div><div class="nm">${esc(it.n)}</div>${progRow(cur,m,cur===0?" · açılmadı":"")}</div>${stepper("lv",it.id,cur,m,it.n)}</div>`;
+   }
+  }
+ }else if(O.vt==="pet"){
+  for(const p of D.pets){
+   if(p.rth[0]>th){h+=`<div class="row"><span></span><div class="nm">${esc(p.n)}</div><span class="lockd">${kb(p.rth[0],'de')} açılır</span></div>`;continue}
+   const m=R(p.rth,th),cur=S.pets[p.id]||0;
+   h+=`<div class="row"><span></span><div><div class="nm">${esc(p.n)}</div>${progRow(cur,m,` · Barınak ${p.rq[0]} ile açılır`)}</div>${stepper("pets",p.id,cur,m,p.n)}</div>`;
+  }
+ }else{
+  const W=E.wallPlan(S),m=W.m;
+  h+=`<p class="lead" style="margin-top:8px">${W.n} duvar, ${W.maxed} tanesi max (${m}). Kalanları max yapmak: <b>${big(W.cost)} altın</b>; bazı seviyeler iksirle de yapılabilir.</p>`;
+  for(let L=1;L<=m;L++){const c=S.wall[L]||0;if(!c&&L<m-6)continue;h+=`<div class="row"><span></span><div class="nm">Seviye ${L}${L===m?" (max)":""}</div><div class="step"><input id="wall${L}" type="number" min="0" value="${c}" data-k="wall" data-id="${L}" aria-label="Seviye ${L} duvar sayısı"></div></div>`}
+ }
+ $("vil").innerHTML=h;
+ $("unk").textContent=unk.length?`Köy verinde bu sürümün verisinde olmayan ${unk.length} öğe var (yeni kahraman, birlik veya ekipman olabilir); planda gösterilmiyor.`:"";
+ $("undo").disabled=!hist.length;
+}
+function renderEq(){
+ const rows=E.eqPlan(S,O.efav),fav=rows.filter(r=>r.fav),use=fav.length?fav:rows,th=S.th;
+ const need=[0,1,2].map(k=>use.reduce((s,r)=>s+r.need[k],0)),inc=[O.ore.s,O.ore.g,O.ore.st];
+ const wk=Math.max(0,...need.map((n,k)=>n&&inc[k]?n/inc[k]:0)),miss=need.some((n,k)=>n&&!inc[k]);
+ let h=`<p class="lead">${fav.length?"★ işaretli "+fav.length+" ekipmanı":"Sahip olduğun bütün ekipmanları"} max yapmak için <b>${nf.format(need[0])}</b> parlak, <b>${nf.format(need[1])}</b> ışıltılı ve <b>${nf.format(need[2])}</b> yıldız cevher gerekiyor.${wk&&!miss?` Haftalık gelirinle yaklaşık <b>${Math.ceil(wk)} hafta</b>.`:" Haftalık cevher gelirini girersen kaç hafta süreceğini hesaplarım."} Kullandığın ekipmanları ★ ile işaretle; hesap onlara göre yapılır.</p>
+<div class="ore"><label class="f">Haftalık parlak<input class="inp" type="number" min="0" id="os" value="${O.ore.s}"></label><label class="f">Haftalık ışıltılı<input class="inp" type="number" min="0" id="og" value="${O.ore.g}"></label><label class="f">Haftalık yıldız<input class="inp" type="number" min="0" id="ost" value="${O.ore.st}"></label></div>`;
+ for(const hn of [...new Set(D.eq.map(e=>e.h))]){
+  h+=`<div class="grp">${esc(hn)}</div>`;
+  for(const e of D.eq.filter(x=>x.h===hn)){
+   const m=E.capR(e.rth,th),cur=S.eq[e.id]||0,r=rows.find(x=>x.e===e);
+   const nd=r?[["parlak",0],["ışıltılı",1],["yıldız",2]].filter(([,k])=>r.need[k]).map(([n,k])=>nf.format(r.need[k])+" "+n).join(", ")||"max":"sahip değilsin";
+   h+=`<div class="row"><button class="fav" data-efav="${e.id}" aria-pressed="${!!O.efav[e.id]}" aria-label="${esc(e.n)} favori">★</button><div><div class="nm">${esc(e.n)}${e.ep?' <span class="sub">· destansı</span>':""}</div><div class="sub">${nd}</div></div>${stepper("eq",e.id,cur,m,e.n)}</div>`;
+  }
+ }
+ $("eq").innerHTML=h;
+}
+function renderSettings(){
+ $("th").innerHTML=Array.from({length:D.th-6},(_,i)=>i+7).map(i=>`<option value="${i}"${i===S.th?" selected":""}>${i}</option>`).join("");
+ const nb=O.nb||S.nb;$("nb").innerHTML=[1,2,3,4,5,6,7].map(i=>`<option value="${i}"${i===nb?" selected":""}>${i}${i===S.nb?" (köyündeki)":""}</option>`).join("");
+ $("db").value=String(O.discB);$("dl").value=String(O.discL);
+ for(const[i,hid]of[[0,93000000],[1,93000001]]){const n=D.help[hid].m.length,v=S.help[hid]||0;$("h"+i).innerHTML=Array.from({length:n+1},(_,k)=>`<option value="${k}"${k===v?" selected":""}>${k?k+". seviye":"Yok"}</option>`).join("")}
+ $("slon").checked=O.sleep.on;$("sla").value=hhmm(O.sleep.a);$("slb").value=hhmm(O.sleep.b);$("slt").hidden=!O.sleep.on;$("appk").checked=O.appk;
+}
+function render(){
+ renderHero();renderGoals();
+ const v=O.view;
+ if(v==="bugun")renderBugun();else if(v==="takvim")renderTakvim();else if(v==="ganimet")renderGanimet();else if(v==="koy")renderKoy();else if(v==="ekipman")renderEq();
+}
+function all(){compute();render()}
+function commit(keep){save();const a=document.activeElement,id=a&&a.id;all();if(keep&&id&&$(id))$(id).focus()}
+function setLv(k,id,i,v){
+ const th=S.th,R=E.capR;v=Math.max(0,v|0);
+ if(k==="lv"){S.lv[id]=Math.min(v,R(E.ITM[id].rth,th));delete S.run["i"+id]}
+ else if(k==="pets"){S.pets[id]=Math.min(v,R(E.PET[id].rth,th));delete S.run["p"+id]}
+ else if(k==="eq"){S.eq[id]=Math.min(v,R(E.EQ[id].rth,th))}
+ else if(k==="bl"){const a=S.bl[id]||(S.bl[id]=[]);while(a.length<=i)a.push(0);a[i]=Math.min(v,R(E.BLD[id].rth,th));delete S.run["b"+id+":"+i]}
+ else if(k==="thw"){S.thw=Math.max(1,Math.min(v,(D.thw[th]||{cost:[1]}).cost.length))}
+ else if(k==="wall"){if(v)S.wall[id]=v;else delete S.wall[id]}
+ isSample=false;
+}
+const num=id=>Math.max(0,+$(id).value||0);
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.id==="impb"){$("perr").textContent="";$("dlg").classList.add("open");$("paste").focus();return}
+ if(b.id==="copyb"){const lines=[`KB${S.th} planı — öncelik: ${GOALS[O.goal][0]}`];for(const j of P.jobs.filter(j=>!j.run&&j.start<7*86400).sort((a,b)=>a.start-b.start).slice(0,15))lines.push(`${date(j.start)} · ${laneName(j)}: ${j.n} → ${j.to} (${costTxt(j)}, ${fmt(j.end-j.start)})`);
+  navigator.clipboard.writeText(lines.join("\n")).then(()=>{b.textContent="Kopyalandı"},()=>{b.textContent="Kopyalanamadı"}).finally(()=>setTimeout(()=>{if($("copyb"))$("copyb").textContent="Bu haftayı kopyala"},2000));return}
+ if(b.dataset.goal){O.goal=b.dataset.goal;commit();return}
+ if(b.dataset.view){O.view=b.dataset.view;save();try{history.replaceState(null,"","#"+O.view)}catch(x){}render();return}
+});
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==O.view){O.view=h;render()}});
+$("setb").addEventListener("click",()=>{renderSettings();$("sdlg").classList.add("open")});
+$("scl").addEventListener("click",()=>$("sdlg").classList.remove("open"));
+for(const d of[$("dlg"),$("sdlg")])d.addEventListener("click",e=>{if(e.target===d)d.classList.remove("open")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")for(const d of[$("dlg"),$("sdlg")])d.classList.remove("open")});
+$("pcan").addEventListener("click",()=>$("dlg").classList.remove("open"));
+$("pgo").addEventListener("click",()=>{const r=E.importExport($("paste").value);if(r.err){$("perr").textContent=r.err;return}
+ snap();if(isSample)O.fav={};S=r.S;unk=r.unk;isSample=false;O.nb=0;O.view="bugun";$("dlg").classList.remove("open");$("paste").value="";commit();window.scrollTo(0,0)});
+$("th").addEventListener("change",e=>{snap();const t=+e.target.value;if(isSample)S=E.preset(t);else S.th=t;commit();renderSettings()});
+$("nb").addEventListener("change",e=>{snap();const v=+e.target.value;O.nb=v===S.nb?0:v;commit()});
+$("db").addEventListener("change",e=>{O.discB=+e.target.value;commit()});
+$("dl").addEventListener("change",e=>{O.discL=+e.target.value;commit()});
+$("h0").addEventListener("change",e=>{snap();S.help[93000000]=+e.target.value;commit()});
+$("h1").addEventListener("change",e=>{snap();S.help[93000001]=+e.target.value;commit()});
+$("slon").addEventListener("change",e=>{O.sleep.on=e.target.checked;$("slt").hidden=!O.sleep.on;commit()});
+$("sla").addEventListener("change",e=>{O.sleep.a=mins(e.target.value);commit()});
+$("slb").addEventListener("change",e=>{O.sleep.b=mins(e.target.value);commit()});
+$("appk").addEventListener("change",e=>{O.appk=e.target.checked;commit()});
+$("pPrev").addEventListener("click",()=>{snap();S=E.preset(S.th);isSample=true;unk=[];commit();$("sdlg").classList.remove("open")});
+$("useres").addEventListener("change",e=>{O.useRes=e.target.checked;commit()});
+for(const[k,id]of[["g","ig"],["e","ie"],["d","id"]])$(id).addEventListener("change",()=>{O.inc[k]=num(id);commit(true)});
+for(const[k,id]of[["g","sg"],["e","se"],["d","sd"]])$(id).addEventListener("change",()=>{O.stock[k]=num(id);commit(true)});
+$("zoom").addEventListener("click",e=>{const b=e.target.closest("[data-zoom]");if(!b)return;O.zoom=+b.dataset.zoom;save();renderTakvim();$("gscroll").scrollLeft=0});
+$("gantt").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(!b)return;selJob=+b.dataset.j;const j=P.jobs[selJob];
+ $("gdet").textContent=`${laneName(j)}: ${j.n} → ${j.to}${j.nw?" (yeni)":""} · ${date(j.start)} – ${dfmt.format(new Date((NOW+j.end)*1000))} · ${fmt(j.end-j.start)} · ${costTxt(j)}`;
+ for(const x of $("gantt").querySelectorAll(".blk.sel"))x.classList.remove("sel");b.classList.add("sel")});
+$("qtabs").addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!b)return;O.qt=b.dataset.qt;O.qn=30;save();renderTakvim()});
+$("qmore").addEventListener("click",()=>{O.qn+=40;renderTakvim()});
+$("vtabs").addEventListener("click",e=>{const b=e.target.closest("[data-vt]");if(!b)return;O.vt=b.dataset.vt;save();renderKoy()});
+const edit=root=>{
+ $(root).addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.fav){const id=b.dataset.fav;if(O.fav[id])delete O.fav[id];else O.fav[id]=1;commit();return}
+  if(b.dataset.efav){const id=b.dataset.efav;if(O.efav[id])delete O.efav[id];else O.efav[id]=1;commit();return}
+  if(b.dataset.d){snap();const k=b.dataset.k,id=b.dataset.id,src=k==="lv"?S.lv:k==="pets"?S.pets:S.eq;setLv(k,id,0,(src[id]||0)+ +b.dataset.d);commit();const inp=$(k+id);if(inp)inp.parentNode.querySelector(`[data-d="${b.dataset.d}"]`).focus()}
+ });
+ $(root).addEventListener("change",e=>{
+  const i=e.target;
+  if(["os","og","ost"].includes(i.id)){O.ore[{os:"s",og:"g",ost:"st"}[i.id]]=Math.max(0,+i.value||0);commit(true);return}
+  if(!i.dataset.k)return;snap();setLv(i.dataset.k,i.dataset.id,+(i.dataset.i||0),parseInt(i.value)||0);commit(true);
+ });
+};
+edit("vil");edit("eq");
+$("undo").addEventListener("click",()=>{if(!hist.length)return;const x=JSON.parse(hist.pop());S=x.S;O=x.O;isSample=x.isSample;commit()});
+const ro=new ResizeObserver(()=>{if(P&&O.view==="takvim")renderTakvim()});ro.observe($("gscroll"));
+all();
+}
+</script>
+</body>
+</html>
