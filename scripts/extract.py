@@ -25,9 +25,13 @@ out = {'th': 0, 'items': [], 'bld': [], 'pets': [], 'eq': [], 'thw': {}, 'allow'
 # building ids for gates
 GATE = {'Laboratory': 'lab', 'Hero Hall': 'hh', 'Pet House': 'ph', 'Blacksmith': 'bs', 'Barracks': 'bar',
         'Dark Barracks': 'dbar', 'Workshop': 'ws', 'Spell Factory': 'sf', 'Dark Spell Factory': 'dsf'}
+if 'Squad Barracks' in B:
+    GATE['Squad Barracks'] = 'sqb'
 out['gate'] = {v: B[k]['_id'] for k, v in GATE.items()}
 PB = {'Barracks': 'bar', 'Dark Barracks': 'dbar', 'Workshop': 'ws', 'Spell Factory': 'sf',
       'Dark Spell Factory': 'dsf', 'Hero Hall': 'hh', 'Pet House': 'ph'}
+if 'Squad Barracks' in B:
+    PB['Squad Barracks'] = 'sqb'
 
 # --- buildings (levels: cost/time to REACH level N at index N-1)
 CAT = {'Army': 'off', 'Defense': 'def', 'Resource': 'res', 'Worker': 'util', 'Town Hall': 'th'}
@@ -61,6 +65,39 @@ for l in th['levels']:
         cum[u['_id']] = cum.get(u['_id'], 0) + u['quantity']
     out['allow'][l['level']] = dict(cum)
 
+# KB sarti verilmeyen binalar (orn. birlestirmeyle yapilanlar): ilk izin verildigi KB'yi kullan
+first = {}
+for lv in sorted(out['allow']):
+    for bid in out['allow'][lv]:
+        first.setdefault(bid, lv)
+for b in list(out['bld']):
+    if None in b['rth']:
+        if b['id'] not in first:
+            out['bld'].remove(b)
+            print('Atlandi (KB sarti yok):', b['en'])
+            continue
+        f = first[b['id']]
+        b['rth'] = [r if r is not None else f for r in b['rth']]
+        print('KB sarti eklendi:', b['en'], '->', f)
+
+# birlestirme kurallari: birlestirilmis bina -> {kaynak bina: adet}; KB seviyesine bagli olanlar ayri
+out['merge'], out['thm'] = {}, {}
+for b in d['buildings']:
+    if b.get('village') != 'home':
+        continue
+    for l in b['levels']:
+        mr = l.get('merge_requirement')
+        if not mr:
+            continue
+        cnt = {}
+        for m in mr:
+            cnt[str(m['_id'])] = cnt.get(str(m['_id']), 0) + 1
+        if b['name'] == 'Town Hall':
+            out['thm'][l['level']] = cnt
+        else:
+            out['merge'][str(b['_id'])] = cnt
+            break
+
 # --- lab items + heroes (index L-1: cost/time from L to L+1; rq/rth index L-1 for level L)
 pbl = {k: bth(n) for n, k in PB.items()}
 
@@ -80,7 +117,7 @@ for h in d['heroes']:
 for x in d['troops']:
     if x['village'] != 'home' or x.get('super_troop') or x.get('is_seasonal') or x['production_building_level'] < 1:
         continue
-    add(x, {'Barracks': 'et', 'Dark Barracks': 'dt', 'Workshop': 'siege'}[x['production_building']], 'required_lab_level',
+    add(x, {'Barracks': 'et', 'Dark Barracks': 'dt', 'Workshop': 'siege', 'Squad Barracks': 'sq'}[x['production_building']], 'required_lab_level',
         PB[x['production_building']])
 for x in d['spells']:
     if x.get('is_seasonal'):

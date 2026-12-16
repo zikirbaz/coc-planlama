@@ -36,6 +36,9 @@ for key, label in [("items", "birlik/buyu/kahraman"), ("bld", "bina"), ("pets", 
 # 2) Her kayit tutarli olmali
 for key in ("items", "bld", "pets"):
     for x in new[key]:
+        if any(v is None for v in x["cost"] + x["time"] + x["rth"]):
+            errors.append(f"{x['en']}: eksik deger")
+            continue
         L = len(x["cost"])
         if not L or len(x["time"]) != L or len(x["rth"]) != L:
             errors.append(f"{x['en']}: seviye dizileri tutarsiz")

@@ -8,6 +8,7 @@ Adimlar:
 3. scripts/extract.py ile planlayicinin kullandigi data/new.json cikarilir.
 """
 import asyncio
+import csv
 import io
 import json
 import os
@@ -54,13 +55,80 @@ def load_updater():
     patches = [
         ('building_data["1"]["MergeRequirement"] = building_data.get("MergeRequirement")',
          'building_data.setdefault("1", {})["MergeRequirement"] = building_data.get("MergeRequirement")'),
+        ("            if superchargeable:\n                #supercharges",
+         "            if superchargeable and hold_data[\"levels\"]:\n                #supercharges"),
+        ('                building["levels"][(unlock_data["level"] - 1)]["unlocks"] = unlock_data["buildings_unlocked"]',
+         '                if unlock_data["level"] - 1 < len(building["levels"]): building["levels"][(unlock_data["level"] - 1)]["unlocks"] = unlock_data["buildings_unlocked"]'),
     ]
     for old, new in patches:
         src = src.replace(old, new)
     spec = importlib.util.spec_from_loader("update_static_yamali", loader=None)
     m = importlib.util.module_from_spec(spec)
     exec(compile(src, path, "exec"), m.__dict__)
-    return m.StaticUpdater
+    cls = m.StaticUpdater
+    orig = cls.open_file
+
+    def open_file(self, file_path):
+        # Oyun bazi tablolari (orn. dekorasyonlar) artik CSV olarak vermiyor; planlayici bunlari kullanmiyor.
+        if not os.path.exists(file_path):
+            print("Atlandi (dosya yok):", file_path)
+            return {}
+        return orig(self, file_path)
+
+    cls.open_file = open_file
+    return cls
+
+
+GIDS = {}  # kimlik tabani -> tablodaki sirayla oyunun gercek kimlikleri (GlobalID)
+
+
+def remap_ids(path="static_data.json"):
+    """coc.py kimlikleri sira numarasindan uretir (1000000 + sira). Oyun araya yeni satir
+    ekleyince bunlar kayiyor; koy verisindeki kimliklerle eslesmesi icin GlobalID'ye cevirir."""
+    data = json.load(open(path, encoding="utf-8"))
+    changed = 0
+
+    def fix(o):
+        nonlocal changed
+        if isinstance(o, dict):
+            v = o.get("_id")
+            if isinstance(v, int):
+                base = v // 1000000 * 1000000
+                g = GIDS.get(base)
+                if g and v - base < len(g) and g[v - base] != v:
+                    o["_id"] = g[v - base]
+                    changed += 1
+            for x in o.values():
+                fix(x)
+        elif isinstance(o, list):
+            for x in o:
+                fix(x)
+
+    fix(data)
+    json.dump(data, open(path, "w", encoding="utf-8"))
+    print("Duzeltilen kimlik:", changed)
+
+
+def normalize(up, data: bytes) -> bytes:
+    """Tabloyu acar; oyunun yeni eklendigi GlobalID sutununu (2. sutun) cikarir.
+    coc.py 2. sutunu seviye sutunu sanar; GlobalID orada durunca seviyeler bozuluyordu."""
+    if data[:4] == b"Sig:":
+        data = data[68:]
+    if up.is_compressed(data):
+        data, _ = up.decompress(data)
+    rows = list(csv.reader(io.StringIO(data.decode("utf-8"))))
+    if rows and len(rows[0]) > 1 and rows[0][1] == "GlobalID":
+        gids, seen = [], set()
+        for r in rows[2:]:
+            if r and r[0] and r[0] not in seen and len(r) > 1 and r[1].isdigit():
+                seen.add(r[0])
+                gids.append(int(r[1]))
+        if gids:
+            GIDS.setdefault(gids[0] // 1000000 * 1000000, gids)
+        rows = [r[:1] + r[2:] for r in rows]
+    buf = io.StringIO()
+    csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator="\n").writerows(rows)
+    return buf.getvalue().encode("utf-8")
 
 
 async def download(up):
@@ -82,9 +150,10 @@ async def download(up):
         os.makedirs(RAW, exist_ok=True)
         with open(os.path.join(RAW, save), "wb") as f:
             f.write(data)
-        up.process_csv(data=data, file_path=save, save_name=save.split(".")[0])
+        up.process_csv(data=normalize(up, data), file_path=save, save_name=save.split(".")[0])
         up.TARGETS.append(save)
     up.create_master_json()
+    remap_ids()
 
 
 def main():
@@ -98,6 +167,7 @@ def main():
     work = tempfile.mkdtemp()
     os.chdir(work)
     up = StaticUpdater()
+    up.is_compressed = lambda d: not (d[:1] == b'"')  # normalize() tabloları zaten acik veriyor
     up.FINGERPRINT = fp
     asyncio.run(download(up))
 

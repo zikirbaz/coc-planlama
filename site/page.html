@@ -436,7 +436,7 @@ function renderKoy(){
   }
   const W=D.thw[th];if(W)h+=`<div class="grp">Belediye Binası silahı</div><div class="row b"><div><div class="nm">${esc(W.n)}</div><div class="inst"><input id="thw" type="number" min="1" max="${W.cost.length}" value="${S.thw||1}" data-k="thw" data-id="0" aria-label="${esc(W.n)} seviye"></div></div></div>`;
  }else if(O.vt==="hero"||O.vt==="lab"){
-  const cats=O.vt==="hero"?[["hero",""]]:[["et","İksir birlikleri"],["dt","Kara iksir birlikleri"],["siege","Kuşatma makineleri"],["es","İksir büyüleri"],["ds","Kara büyüler"]];
+  const cats=O.vt==="hero"?[["hero",""]]:[["et","İksir birlikleri"],["dt","Kara iksir birlikleri"],["sq","Takım birlikleri"],["siege","Kuşatma makineleri"],["es","İksir büyüleri"],["ds","Kara büyüler"]];
   for(const[c,cn]of cats){
    if(cn)h+=`<div class="grp">${cn}</div>`;
    for(const it of D.items.filter(i=>i.c===c)){

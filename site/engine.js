@@ -1,5 +1,6 @@
 function makeEngine(D){
-const MERGE={1000085:{1000008:2},1000084:{1000009:2},1000079:{1000008:1,1000009:1},1000102:{1000011:2}};
+const MERGE=D.merge||{1000085:{1000008:2},1000084:{1000009:2},1000079:{1000008:1,1000009:1},1000102:{1000011:2}};
+const THM=D.thm||{17:{1000031:1}};
 const BLD={},ITM={},PET={},EQ={};
 for(const b of D.bld)BLD[b.id]=b;for(const i of D.items)ITM[i.id]=i;for(const p of D.pets)PET[p.id]=p;for(const e of D.eq)EQ[e.id]=e;
 const GID={};for(const k in D.gate)GID[D.gate[k]]=k;
@@ -11,7 +12,7 @@ const wallMax=th=>capR(D.wall.rth,th);
 function consumed(S,id){
  let c=0;
  for(const m in MERGE)if(MERGE[m][id])c+=MERGE[m][id]*((S.bl[m]||[]).length);
- if(id===1000031&&D.thw[S.th])c+=1;
+ for(const t in THM)if(+t<=S.th&&THM[t][id])c+=THM[t][id];
  return c;
 }
 function missing(S,id){return Math.max(0,allowed(id,S.th)-(S.bl[id]||[]).length-consumed(S,id))}
@@ -116,7 +117,7 @@ function plan(S,o){
  const W=D.thw[th];
  if(W){const w=Math.max(1,S.thw||1),steps=[];for(let L=w;L<W.cost.length;L++)steps.push({to:L+1,cost:W.cost[L],r:W.r,dur:W.time[L]*fB});if(steps.length)chains.push({k:"w",lane:"b",cls:"def",n:W.n,steps,i:0})}
  // gates used for production-building unlocks count as gate class
- for(const c of chains)if(c.gate&&["bar","dbar","ws","sf","dsf"].includes(c.gate)&&!pendingUnlock[c.gate])c.cls="off";
+ for(const c of chains)if(c.gate&&["bar","dbar","ws","sf","dsf","sqb"].includes(c.gate)&&!pendingUnlock[c.gate])c.cls="off";
 
  const gl={};for(const k in D.gate)gl[k]=gateLv(S,k);
  const remW=c=>{let s=0;for(let j=c.i;j<c.steps.length;j++)s+=c.steps[j].dur;return s};
