@@ -96,7 +96,22 @@ ol.q li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;alig
 </style>
 <main class="wrap">
 
+<style>
+.prog2{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.prog2 .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.prog2 .top b{font:400 clamp(30px,4vw,40px)/1 "Lilita One",sans-serif;color:light-dark(#b07800,var(--gold))}
+.prog2 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 28px}
+.pr{padding:8px 0}
+.pr .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800}
+.pr .h span:last-child{color:light-dark(#b07800,var(--gold))}
+.pr .t{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:6px 0 4px;box-shadow:inset 0 0 0 1px var(--line)}
+.pr .t i{display:block;height:100%;border-radius:5px;background:var(--gold)}
+.pr.full .t i{background:var(--ok)}
+.pr.full .h span:last-child{color:var(--ok)}
+.pr small{font-size:13px;color:var(--mut);font-weight:700}
+</style>
 <section class="view" id="v-bugun" aria-labelledby="t-bugun">
+<div class="prog2" id="progbox"></div>
 <div id="tips"></div>
 <h2>Şimdi ne yapmalı</h2>
 <p class="lead">Yeşil çerçeveli kartlar boşta: hemen başlatabilirsin.</p>
@@ -365,7 +380,26 @@ function renderGoals(){
  $("tabs").innerHTML=TABS.map(([k,n])=>`<button role="tab" id="t-${k}" aria-selected="${k===O.view}" data-view="${k}">${n}</button>`).join("");
  for(const[k]of TABS)$("v-"+k).hidden=k!==O.view;
 }
+function progress(){
+ const th=S.th,R=E.capR,rows=[];
+ const add=(n,cur,max)=>rows.push([n,cur,max]);
+ let c=0,m=0;
+ for(const b of D.bld){if(b.id===1000001)continue;const mx=R(b.rth,th);if(!mx)continue;const have=S.bl[b.id]||[],miss=E.MERGE[b.id]&&!have.length?0:E.missing(S,b.id);for(const v of[...have,...Array(miss).fill(0)]){c+=Math.min(v,mx);m+=mx}}
+ add("Binalar",c,m);
+ const items=f=>{let c=0,m=0;for(const it of D.items.filter(f)){if(it.uth>th)continue;const mx=R(it.rth,th);c+=Math.min(S.lv[it.id]||0,mx);m+=mx}return[c,m]};
+ add("Kahramanlar",...items(i=>i.c==="hero"));
+ add("Birlikler",...items(i=>["et","dt","sq"].includes(i.c)));
+ add("Büyüler",...items(i=>i.c==="es"||i.c==="ds"));
+ add("Kuşatma makineleri",...items(i=>i.c==="siege"));
+ c=0;m=0;for(const p of D.pets){if(p.rth[0]>th)continue;const mx=R(p.rth,th);c+=Math.min(S.pets[p.id]||0,mx);m+=mx}add("Evcil hayvanlar",c,m);
+ c=0;m=0;for(const e of D.eq){const cur=S.eq[e.id]||0;if(!cur)continue;const mx=R(e.rth,th);c+=Math.min(cur,mx);m+=mx}add("Ekipman (sahip olunanlar)",c,m);
+ const wm=R(D.wall.rth,th);c=0;m=0;for(const l in S.wall){c+=Math.min(+l,wm)*S.wall[l];m+=wm*S.wall[l]}add("Duvarlar",c,m);
+ const vis=rows.filter(r=>r[2]>0),tc=vis.reduce((s,r)=>s+r[1],0),tm=vis.reduce((s,r)=>s+r[2],0);
+ const pc=(a,b)=>b?Math.floor(a/b*100):100;
+ $("progbox").innerHTML=`<div class="top"><h2>KB${th} ilerlemesi</h2><b>%${Math.floor(vis.reduce((s,r)=>s+r[1]/r[2],0)/vis.length*100)}</b></div><p class="sub" style="margin:0 0 6px">Genel oran, kategorilerin ortalaması (duvarların binlerce seviyesi sonucu ezmesin diye)${isSample?" · örnek köy":""}</p><div class="grid2">${vis.map(([n,a,b])=>{const p=pc(a,b);return`<div class="pr${a>=b?" full":""}"><div class="h"><span>${n}</span><span>%${p}</span></div><div class="t"><i style="width:${a/b*100}%"></i></div><small>${nf.format(a)} / ${nf.format(b)} seviye${a>=b?" · max":""}</small></div>`}).join("")}</div>`;
+}
 function renderBugun(){
+ progress();
  $("tips").innerHTML=(NARR.length?`<div class="story"><h2>Durumun</h2>${NARR.map(t=>`<p>${t}</p>`).join("")}</div>`:"")+(TIPS.length?`<div class="tip"><h3>Zaman kazandıran hamleler</h3>${TIPS.map(t=>`<p>${t}</p>`).join("")}</div>`:"");
  const lanes=[];for(let i=0;i<P.B;i++)lanes.push(["b",i]);lanes.push(["l",0],["p",0]);
  $("now").innerHTML=lanes.map(([l,i])=>{
