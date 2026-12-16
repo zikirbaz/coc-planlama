@@ -45,6 +45,27 @@ def latest_fingerprint() -> str:
     return find_fingerprint(blob)
 
 
+async def download(up):
+    """coc.py'nin download_files'inin aynisi; sadece .csv tablolari isler
+    (oyun artik logic/ altinda .scindex gibi baska dosyalar da tutuyor)."""
+    base = f"https://game-assets.clashofclans.com/{up.FINGERPRINT}"
+    fpf = await up.download(url=f"{base}/fingerprint.json", as_json=True)
+    for fd in fpf.get("files"):
+        path = fd["file"]
+        if not (path.startswith("logic/") or path.startswith("localization/")) or not path.endswith(".csv"):
+            continue
+        data = await up.download(url=f"{base}/{path}")
+        save = path.split("/")[-1]
+        if path.startswith("localization/") and "texts" not in save:
+            up.supported_languages.append(save.replace(".csv", ""))
+            save = f"texts_{save}"
+        with open(save, "wb") as f:
+            f.write(data)
+        up.process_csv(data=data, file_path=save, save_name=save.split(".")[0])
+        up.TARGETS.append(save)
+    up.create_master_json()
+
+
 def main():
     from coc.static.update_static import StaticUpdater
 
@@ -57,7 +78,7 @@ def main():
     os.chdir(work)
     up = StaticUpdater()
     up.FINGERPRINT = fp
-    asyncio.run(up.download_files())
+    asyncio.run(download(up))
 
     out = os.path.join(ROOT, "data", "new.json")
     subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "extract.py"), work, out], check=True)
