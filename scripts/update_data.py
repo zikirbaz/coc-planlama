@@ -18,6 +18,7 @@ import urllib.request
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = os.path.join(ROOT, "raw")  # hata ayiklama icin ham tablolar (hata olursa ham-veri dalina yuklenir)
 APK_URL = "https://d.apkpure.net/b/APK/com.supercell.clashofclans?version=latest"
 
 
@@ -45,6 +46,23 @@ def latest_fingerprint() -> str:
     return find_fingerprint(blob)
 
 
+def load_updater():
+    """coc.py'nin guncelleyicisini, oyunun yeni dosya bicimlerine karsi kucuk yamalarla yukler."""
+    import importlib.util
+    path = importlib.util.find_spec("coc.static.update_static").origin
+    src = open(path, encoding="utf-8").read()
+    patches = [
+        ('building_data["1"]["MergeRequirement"] = building_data.get("MergeRequirement")',
+         'building_data.setdefault("1", {})["MergeRequirement"] = building_data.get("MergeRequirement")'),
+    ]
+    for old, new in patches:
+        src = src.replace(old, new)
+    spec = importlib.util.spec_from_loader("update_static_yamali", loader=None)
+    m = importlib.util.module_from_spec(spec)
+    exec(compile(src, path, "exec"), m.__dict__)
+    return m.StaticUpdater
+
+
 async def download(up):
     """coc.py'nin download_files'inin aynisi; sadece .csv tablolari isler
     (oyun artik logic/ altinda .scindex gibi baska dosyalar da tutuyor)."""
@@ -61,13 +79,16 @@ async def download(up):
             save = f"texts_{save}"
         with open(save, "wb") as f:
             f.write(data)
+        os.makedirs(RAW, exist_ok=True)
+        with open(os.path.join(RAW, save), "wb") as f:
+            f.write(data)
         up.process_csv(data=data, file_path=save, save_name=save.split(".")[0])
         up.TARGETS.append(save)
     up.create_master_json()
 
 
 def main():
-    from coc.static.update_static import StaticUpdater
+    StaticUpdater = load_updater()
 
     fp = os.environ.get("FINGERPRINT", "").strip()
     if not fp:

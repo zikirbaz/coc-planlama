@@ -35,6 +35,14 @@ jobs:
         env:
           FINGERPRINT: ${{ github.event.inputs.fingerprint }}
         run: python scripts/update_data.py
+      - name: Hata olursa ham tabloları ham-veri dalına yükle
+        if: failure()
+        run: |
+          if [ -d raw ]; then
+            cd raw && git init -q -b ham-veri && git add -A
+            git -c user.name=veri-guncelleyici -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Ham tablolar (hata ayıklama)"
+            git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ham-veri
+          fi
       - name: Veriyi kontrol et
         run: python scripts/check.py
       - name: Değiştiyse kaydet
